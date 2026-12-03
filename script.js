@@ -675,6 +675,25 @@
     watch(el, function () { if (!run) { run = true; cycle(); } }, function () { run = false; for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }, 0.35);
   }
 
+  /* ---------- 10. Sticky Act bar: highlight the section in view ---------- */
+  function initActBar() {
+    var starts = document.querySelectorAll('[data-actstart]'), links = document.querySelectorAll('[data-act]');
+    if (!starts.length || !links.length) return;
+    var cur = 0;
+    function upd() {
+      var y = window.innerHeight * 0.4, a = 1, i;
+      for (i = 0; i < starts.length; i++) if (starts[i].getBoundingClientRect().top <= y) a = +starts[i].getAttribute('data-actstart');
+      if (a === cur) return;
+      cur = a;
+      for (i = 0; i < links.length; i++) {
+        var on = +links[i].getAttribute('data-act') === a, t = links[i].lastElementChild;
+        links[i].classList.toggle('is-on', on);
+        if (t) t.classList.toggle('is-open', on);
+      }
+    }
+    window.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd();
+  }
+
   /* ---------- 8. Bento tiles (10 small feature mockups) ---------- */
   function initTiles() {
     var CARD = 'background:#fff;border:1px solid ' + LINE + ';border-radius:6px;padding:12px 14px;width:100%;max-width:205px;box-sizing:border-box;';
@@ -736,6 +755,7 @@
     mount('[data-mock="dark"]', buildDark, STEPS_DARK, 4500);
     mount('[data-anim="pk"]', buildPK, STEPS_PK, 4500);
     var hero = document.querySelector('[data-anim="hero"]'); if (hero) { hero.style.background = 'linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.8)),url(' + IMG.floral + ') center/cover no-repeat'; initHero(hero); }
+    initActBar();
     var cn = document.querySelector('[data-anim="cn"]'); if (cn) initCN(cn);
     var teams = document.querySelector('[data-mock="teams"]'); if (teams) initTeams(teams);
     var gov = document.querySelector('[data-mock="gov"]'); if (gov) initGov(gov);
