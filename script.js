@@ -662,7 +662,7 @@
     var st = document.createElement('style'); st.textContent = HERO_CSS; document.head.appendChild(st);
     el.innerHTML = HERO_SVG;
     /* shortcut: phones get a side-scrolling graphic (text stays readable), decided once at load, no resize handling */
-    if (window.innerWidth <= 700) { el.style.overflowX = 'auto'; el.firstChild.style.minWidth = '760px'; }
+    if (window.innerWidth <= 700) { el.style.overflowX = 'auto'; el.querySelector('svg').style.minWidth = '760px'; }
     var nodes = $$(el, '[data-step]'), run = false, timers = [];
     function set(n) { for (var i = 0; i < nodes.length; i++) if (+nodes[i].getAttribute('data-step') <= n) nodes[i].classList.add('on'); }
     function clear() { for (var i = 0; i < nodes.length; i++) nodes[i].classList.remove('on'); }
