@@ -259,14 +259,27 @@
   ];
 
   function buildSkills(stage) {
-    var defs = [['🔑', 'Grant app access', 'Access Ops'], ['💻', 'Lock and wipe a lost device', 'Device Ops'], ['☁', 'Rightsize idle instances', 'Cloud Ops'], ['🛡', 'Revoke access on offboarding', 'Access Ops']];
+    var ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    var defs = [
+      ['<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>', '#FDEFD8', '#B45309', 'Grant app access', 'Access Ops'],
+      ['<rect width="18" height="12" x="3" y="4" rx="2"/><path d="M2 20h20"/>', '#E9EEF8', '#325EE0', 'Lock and wipe a lost device', 'Device Ops'],
+      ['<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>', '#E7F6EE', '#067647', 'Rightsize idle instances', 'Cloud Ops'],
+      ['<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>', '#FDECEC', '#A32020', 'Revoke access on offboarding', 'Access Ops']
+    ];
     var tgs = [], rows = [];
     for (var i = 0; i < defs.length; i++) {
-      var t = toggle(false); tgs.push(t);
-      rows.push(E('div', 'display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid ' + LINE + ';font-size:12.5px;color:' + (i === 3 ? '#A1A1AA' : INK),
-        [E('span', '', defs[i][0]), E('span', 'flex:1', defs[i][1]), E('span', 'font-size:10.5px;color:' + MUTED + ';background:#F4F4F5;border-radius:6px;padding:2px 7px', defs[i][2]), t]));
+      var d = defs[i], t = E('span', 'position:relative;display:inline-block;width:30px;height:17px;border-radius:999px;background:#C3C1C6;flex:none;transition:background .3s ease');
+      var dot = E('i', 'position:absolute;top:2px;left:2.35px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:left .3s ease');
+      t.appendChild(dot);
+      t._set = function (tt, dd) { return function (v) { tt.style.background = v ? 'linear-gradient(135deg,#95C98B,#3DB126)' : '#C3C1C6'; dd.style.left = v ? '14.65px' : '2.35px'; }; }(t, dot);
+      tgs.push(t);
+      rows.push(E('div', 'display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:12.5px;font-weight:500;border-top:' + (i ? '1px solid rgba(0,0,0,.05)' : '0') + ';color:' + (i === 3 ? '#A1A1AA' : '#0A0A0B'),
+        [E('span', 'width:24px;height:24px;border-radius:7px;display:inline-grid;place-items:center;flex:none;background:' + d[1] + ';color:' + d[2], ICON + d[0] + '</svg>'),
+         E('span', 'flex:1', d[3]), E('span', 'font-size:10.5px;font-weight:500;background:#EFEFF1;color:#52525B;border-radius:5px;padding:2px 6px;margin-right:6px', d[4]), t]));
     }
-    var w = win('Atomicwork', 'Skill library', E('div', '', rows), 'margin:16px');
+    var bar = E('div', 'height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11px;font-weight:500;letter-spacing:.4px;text-transform:uppercase;color:#3F3F46',
+      '<span style="width:16px;height:16px;flex:none;display:inline-block;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iNC44IDUgMTMuOCAxMyI+PHBhdGggZD0iTTE2Ljg1MTIgMTAuOTc5OEwxNi40MjMxIDEwLjU0MTJMMTMuMjM5MSA3LjI3ODk4QzEyLjgyMDkgNi44NTA3OCAxMi4yNjQ2IDYuNjE0NzUgMTEuNjczMyA2LjYxNDc1QzExLjA4MTkgNi42MTQ3NSAxMC41MjU3IDYuODUwNzggMTAuMTA3NSA3LjI3ODk4TDYuOTIzNTIgMTAuNTQwNkw2LjQ5NDgyIDEwLjk3OThDNS42MTY5NiAxMS44NzkgNS42MTY5NiAxMy4zNDIyIDYuNDk0ODIgMTQuMjQxNUw4LjA4NjgyIDE1Ljg3MjNDOC41MDUwMiAxNi4zMDA1IDkuMDYxMjMgMTYuNTM2NSA5LjY1MjU5IDE2LjUzNjVDMTAuMjQzOSAxNi41MzY1IDEwLjgwMDIgMTYuMzAwNSAxMS4yMTg0IDE1Ljg3MjNMMTEuNjcyOCAxNS40MDY1TDEyLjEyNzIgMTUuODcyM0MxMi41NDU0IDE2LjMwMDUgMTMuMTAxNiAxNi41MzY1IDEzLjY5MjkgMTYuNTM2NUMxNC4yODQzIDE2LjUzNjUgMTQuODQwNSAxNi4zMDA1IDE1LjI1ODcgMTUuODcyM0wxNi44NTA3IDE0LjI0MTVDMTcuNzI4NiAxMy4zNDIyIDE3LjcyODYgMTEuODc5IDE2Ljg1MDcgMTAuOTc5OEgxNi44NTEyWk0xMC44MzY0IDcuOTgzNDNDMTEuMDYxNSA3Ljc1MjYyIDExLjM1OSA3LjYyNTcyIDExLjY3MzMgNy42MjU3MkMxMS45ODc2IDcuNjI1NzIgMTIuMjg1MSA3Ljc1MjYyIDEyLjUxMDIgNy45ODM0M0wxNS4wMDU4IDEwLjU0MDFMMTQuMzM4OSAxMS4yMjMxQzE0LjE2NTIgMTEuNDAxMiAxMy45MzU5IDExLjQ5OTQgMTMuNjkzNSAxMS40OTk0QzEzLjQ1MSAxMS40OTk0IDEzLjIyMTcgMTEuNDAxMiAxMy4wNDgxIDExLjIyMzFDMTIuNjgxMyAxMC44NDcyIDEyLjE5MjggMTAuNjQwNCAxMS42NzMzIDEwLjY0MDRDMTEuMTUzOCAxMC42NDA0IDEwLjY2NTMgMTAuODQ3MiAxMC4yOTg1IDExLjIyMzFMOS42NTMxMSAxMS44ODQzTDguMzQxMzEgMTAuNTQwMUwxMC44MzY5IDcuOTgzOTVMMTAuODM2NCA3Ljk4MzQzWk0xMC40OSAxNS4xNjczQzEwLjI2NDkgMTUuMzk4MSA5Ljk2NzQyIDE1LjUyNSA5LjY1MzExIDE1LjUyNUM5LjMzODgxIDE1LjUyNSA5LjA0MTI5IDE1LjM5ODEgOC44MTYxOCAxNS4xNjczTDcuMjI0MTggMTMuNTM2NUM2LjcyNTcgMTMuMDI1OCA2LjcyNTcgMTIuMTk1IDcuMjI0MTggMTEuNjg0Mkw3LjYzMjQxIDExLjI2Nkw4Ljk0NDIyIDEyLjYxMDFMMTAuOTY1NCAxNC42ODExTDEwLjQ5MDYgMTUuMTY3OEwxMC40OSAxNS4xNjczWk0xNi4xMjI5IDEzLjUzNjVMMTQuNTMwOSAxNS4xNjczQzE0LjMwNTggMTUuMzk4MSAxNC4wMDgzIDE1LjUyNSAxMy42OTQgMTUuNTI1QzEzLjM3OTcgMTUuNTI1IDEzLjA4MjIgMTUuMzk4MSAxMi44NTcxIDE1LjE2NzNMMTIuMzgyMiAxNC42ODA2TDEwLjM2MiAxMi42MTAxTDExLjAyODQgMTEuOTI3NkMxMS4yMDIxIDExLjc0OTUgMTEuNDMxNCAxMS42NTE0IDExLjY3MzggMTEuNjUxNEMxMS45MTYyIDExLjY1MTQgMTIuMTQ1NSAxMS43NDk1IDEyLjMxOTIgMTEuOTI3NkMxMi42ODYgMTIuMzAzNiAxMy4xNzQ1IDEyLjUxMDQgMTMuNjk0IDEyLjUxMDRDMTQuMjEzNSAxMi41MTA0IDE0LjcwMiAxMi4zMDM2IDE1LjA2ODggMTEuOTI3NkwxNS43MTQyIDExLjI2NjVMMTYuMTIxOSAxMS42ODQyQzE2LjYyMDQgMTIuMTk1IDE2LjYyMDQgMTMuMDI1OCAxNi4xMjE5IDEzLjUzNjVIMTYuMTIyOVoiIGZpbGw9IiMxODE4MUIiLz48L3N2Zz4=) center/contain no-repeat"></span>Atomicwork<span style="flex:1"></span>Skill library');
+    var w = E('div', 'background:#fff;border:.7px solid #E3DFE7;border-radius:7px;box-shadow:0 3.7px 11px rgba(31,21,40,.05),0 -1px 24px rgba(0,0,0,.08);overflow:hidden;margin:16px', [bar, E('div', 'padding:6px 0', rows)]);
     stage.appendChild(w);
     return { root: w, tgs: tgs };
   }
