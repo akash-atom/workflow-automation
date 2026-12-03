@@ -679,8 +679,14 @@
   function initActBar() {
     var starts = document.querySelectorAll('[data-actstart]'), links = document.querySelectorAll('[data-act]');
     if (!starts.length || !links.length) return;
-    var cur = 0;
+    var cur = 0, bar = document.querySelector('[data-actbar]');
+    /* stick right under whichever site nav is showing (desktop 61-109px, mobile 74px) */
+    function pos() {
+      var n = document.querySelector('.nav_latest'), m = document.querySelector('.mob_nav_latest');
+      if (bar) bar.style.top = ((n && n.offsetHeight) || (m && m.offsetHeight) || 61) + 'px';
+    }
     function upd() {
+      pos();
       var y = window.innerHeight * 0.4, a = 1, i;
       for (i = 0; i < starts.length; i++) if (starts[i].getBoundingClientRect().top <= y) a = +starts[i].getAttribute('data-actstart');
       if (a === cur) return;
