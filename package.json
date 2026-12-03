@@ -1,6 +1,6 @@
 {
   "name": "@aw-webflow/workflow-automation",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "",
   "scripts": {
     "start": "parcel script.js",
