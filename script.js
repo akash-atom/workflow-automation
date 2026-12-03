@@ -144,44 +144,58 @@
   ].join('\n');
   var STEPS_WF = ['Incident created with Urgent priority', 'Wait 15 minutes', 'Look up the incident', 'Still Urgent and unassigned?', 'Reassign to Incident Managers', 'Tell Incident Managers', 'Finished'];
 
-  function buildWF(stage) {
-    var user = userMsg('p1-escalation-runbook.pdf');
-    var chat = E('div', 'flex:1 1 280px;display:flex;flex-direction:column;gap:10px;padding:16px;border-right:1px solid ' + LINE + ';min-width:0',
-      [assistHead(), user.node,
-        S(1, E('div', 'font-size:11px;color:' + MUTED, 'Thought process ›')),
-        S(2, E('div', 'font-size:12.5px;color:' + INK, 'Here’s what I set up from your runbook:')),
-        bc('Escalate unacknowledged P1s', 'Workflow · 6 steps', 'Building', 'Draft', 'warn', 3),
-        bc('Incident Managers', 'Agent group · already exists', 'Checking', 'Found', 'ok', 4),
-        note('Nothing is live yet. Review the draft when you’re ready.', 5),
-        pubBtn('Review and publish', 6)]);
-    var list = [];
-    for (var i = 0; i < STEPS_WF.length; i++) {
-      list.push(S(11 + i, E('div', 'display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid ' + LINE + ';border-radius:8px;background:#fff;font-size:12.5px;color:' + INK,
-        '<span style="font:600 11px ' + MONO + ';color:' + MUTED + '">' + (i === 0 ? '⚡' : i === 6 ? '⚑' : '{ }') + '</span>' + STEPS_WF[i])));
+  /* ---------- 1. Code-based workflows (matches the HTML: chat, click, steps + code panels) ---------- */
+  var AWF_CSS = ".awf{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#0A0A0B;background:#fff;border:.7px solid #E3DFE7;border-radius:7px;box-shadow:0 3.7px 11px rgba(31,21,40,.05),0 -1px 24px rgba(0,0,0,.08);overflow:hidden;width:86%;margin:64px auto;text-align:left}.awf *{box-sizing:border-box}.awf .rv{opacity:0;transform:translateY(6px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.2,1)}.awf .rv.on{opacity:1;transform:none}.awf .titlebar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid rgba(0,0,0,.06);font:600 12.5px Inter,sans-serif;transition:opacity .5s ease}.awf .titlebar .sp{flex:1}.awf .titlebar small{font-weight:400;color:#8C8A94;font-size:11px}.awf .pub{font:600 11px Inter,sans-serif;background:#292929;color:#fff;padding:4px 10px;border-radius:6px}.awf .split{position:relative;display:grid;grid-template-columns:31% 1fr 38%;min-height:470px}.awf .wchat{padding:14px 16px 20px;display:flex;flex-direction:column;gap:8px;border-right:1px solid rgba(0,0,0,.06);font-size:12.5px;line-height:1.45}.awf .bubble{background:#F4F4F5;border-radius:9px;padding:10px 12px;font-size:12.5px;line-height:1.5;transition:opacity .35s ease,transform .35s cubic-bezier(.2,.7,.2,1)}.awf .bubble.hide{opacity:0;transform:translateY(6px) scale(.98)}.awf .avatar{width:26px;height:26px;flex:none;border-radius:7px;background:#E9DFD3;color:#5A4838;font:600 10.5px/26px Inter,sans-serif;text-align:center}.awf .ailogo{width:22px;height:22px;flex:none;border-radius:7px;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjE2LjY3NTIiIHkyPSIxNi42NzUyIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iIzdDM0FFRCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzk5NjZGRiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIyMy4zNDUzIiBoZWlnaHQ9IjIzLjM0NTMiIHJ4PSI1LjgzNjM0IiBmaWxsPSJ1cmwoI2cpIi8+PHBhdGggZD0iTTE2Ljg1MTIgMTAuOTc5OEwxNi40MjMxIDEwLjU0MTJMMTMuMjM5MSA3LjI3ODk4QzEyLjgyMDkgNi44NTA3OCAxMi4yNjQ2IDYuNjE0NzUgMTEuNjczMyA2LjYxNDc1QzExLjA4MTkgNi42MTQ3NSAxMC41MjU3IDYuODUwNzggMTAuMTA3NSA3LjI3ODk4TDYuOTIzNTIgMTAuNTQwNkw2LjQ5NDgyIDEwLjk3OThDNS42MTY5NiAxMS44NzkgNS42MTY5NiAxMy4zNDIyIDYuNDk0ODIgMTQuMjQxNUw4LjA4NjgyIDE1Ljg3MjNDOC41MDUwMiAxNi4zMDA1IDkuMDYxMjMgMTYuNTM2NSA5LjY1MjU5IDE2LjUzNjVDMTAuMjQzOSAxNi41MzY1IDEwLjgwMDIgMTYuMzAwNSAxMS4yMTg0IDE1Ljg3MjNMMTEuNjcyOCAxNS40MDY1TDEyLjEyNzIgMTUuODcyM0MxMi41NDU0IDE2LjMwMDUgMTMuMTAxNiAxNi41MzY1IDEzLjY5MjkgMTYuNTM2NUMxNC4yODQzIDE2LjUzNjUgMTQuODQwNSAxNi4zMDA1IDE1LjI1ODcgMTUuODcyM0wxNi44NTA3IDE0LjI0MTVDMTcuNzI4NiAxMy4zNDIyIDE3LjcyODYgMTEuODc5IDE2Ljg1MDcgMTAuOTc5OEgxNi44NTEyWk0xMC44MzY0IDcuOTgzNDNDMTEuMDYxNSA3Ljc1MjYyIDExLjM1OSA3LjYyNTcyIDExLjY3MzMgNy42MjU3MkMxMS45ODc2IDcuNjI1NzIgMTIuMjg1MSA3Ljc1MjYyIDEyLjUxMDIgNy45ODM0M0wxNS4wMDU4IDEwLjU0MDFMMTQuMzM4OSAxMS4yMjMxQzE0LjE2NTIgMTEuNDAxMiAxMy45MzU5IDExLjQ5OTQgMTMuNjkzNSAxMS40OTk0QzEzLjQ1MSAxMS40OTk0IDEzLjIyMTcgMTEuNDAxMiAxMy4wNDgxIDExLjIyMzFDMTIuNjgxMyAxMC44NDcyIDEyLjE5MjggMTAuNjQwNCAxMS42NzMzIDEwLjY0MDRDMTEuMTUzOCAxMC42NDA0IDEwLjY2NTMgMTAuODQ3MiAxMC4yOTg1IDExLjIyMzFMOS42NTMxMSAxMS44ODQzTDguMzQxMzEgMTAuNTQwMUwxMC44MzY5IDcuOTgzOTVMMTAuODM2NCA3Ljk4MzQzWk0xMC40OSAxNS4xNjczQzEwLjI2NDkgMTUuMzk4MSA5Ljk2NzQyIDE1LjUyNSA5LjY1MzExIDE1LjUyNUM5LjMzODgxIDE1LjUyNSA5LjA0MTI5IDE1LjM5ODEgOC44MTYxOCAxNS4xNjczTDcuMjI0MTggMTMuNTM2NUM2LjcyNTcgMTMuMDI1OCA2LjcyNTcgMTIuMTk1IDcuMjI0MTggMTEuNjg0Mkw3LjYzMjQxIDExLjI2Nkw4Ljk0NDIyIDEyLjYxMDFMMTAuOTY1NCAxNC42ODExTDEwLjQ5MDYgMTUuMTY3OEwxMC40OSAxNS4xNjczWk0xNi4xMjI5IDEzLjUzNjVMMTQuNTMwOSAxNS4xNjczQzE0LjMwNTggMTUuMzk4MSAxNC4wMDgzIDE1LjUyNSAxMy42OTQgMTUuNTI1QzEzLjM3OTcgMTUuNTI1IDEzLjA4MjIgMTUuMzk4MSAxMi44NTcxIDE1LjE2NzNMMTIuMzgyMiAxNC42ODA2TDEwLjM2MiAxMi42MTAxTDExLjAyODQgMTEuOTI3NkMxMS4yMDIxIDExLjc0OTUgMTEuNDMxNCAxMS42NTE0IDExLjY3MzggMTEuNjUxNEMxMS45MTYyIDExLjY1MTQgMTIuMTQ1NSAxMS43NDk1IDEyLjMxOTIgMTEuOTI3NkMxMi42ODYgMTIuMzAzNiAxMy4xNzQ1IDEyLjUxMDQgMTMuNjk0IDEyLjUxMDRDMTQuMjEzNSAxMi41MTA0IDE0LjcwMiAxMi4zMDM2IDE1LjA2ODggMTEuOTI3NkwxNS43MTQyIDExLjI2NjVMMTYuMTIxOSAxMS42ODQyQzE2LjYyMDQgMTIuMTk1IDE2LjYyMDQgMTMuMDI1OCAxNi4xMjE5IDEzLjUzNjVIMTYuMTIyOVoiIGZpbGw9IndoaXRlIi8+PC9zdmc+) center/100% 100% no-repeat;box-shadow:0 2px 6px rgba(124,58,237,.18)}.awf .att{display:inline-flex;align-items:center;gap:5px;font:500 10.5px Inter,sans-serif;background:#fff;border:1px solid #E4E4E7;border-radius:6px;padding:3px 7px;margin-bottom:6px;color:#52525B}.awf .att+span{display:block}.awf .bc{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #E8E4F0;border-radius:8px;padding:8px 10px;box-shadow:0 2px 8px rgba(60,40,120,.06)}.awf .bc.sel{border-color:#7C3AED;box-shadow:0 0 0 3px rgba(124,58,237,.14)}.awf .bc .bt{display:flex;flex-direction:column;gap:1px;min-width:0}.awf .bc .bt b{font:600 11.5px/1.3 Inter,sans-serif}.awf .bc .bt small{font:400 10.5px/1.3 Inter,sans-serif;color:#8C8A94}.awf .bc .st{display:inline-flex;flex:none}.awf .bc .st>span{font:500 10.5px/16px Inter,sans-serif;padding:3px 8px;border-radius:6px;text-align:center;white-space:nowrap}.awf .bc .st .f{display:none}.awf .bc .st.warn .f{background:#FDEFD8;color:#92400E}.awf .bc .st.ok .f{background:#E6F4EA;color:#1E6B3A}.awf .bc .st .b{background:transparent;color:#71717A;display:inline-flex;align-items:center;gap:6px;padding-right:0}.awf .bc .st .b:before{content:\"\";width:10px;height:10px;flex:none;border-radius:50%;border:1.5px solid #D4D4D8;border-top-color:#71717A;animation:awfSpin .8s linear infinite}.awf .bc .st.done .b{display:none}.awf .bc .st.done .f{display:inline-block;animation:awfPill .28s ease}@keyframes awfSpin{to{transform:rotate(360deg)}}@keyframes awfPill{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}@keyframes awfPress{50%{transform:scale(.78)}}.awf .stepsbox{position:relative;padding:28px 20px 24px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;background:#FAFAFA;transition:opacity .5s ease}.awf .step{display:flex;align-items:center;gap:8px}.awf .step .ic{width:24px;height:24px;flex:none;border-radius:7px;background:#F4F4F5;color:#292929;display:inline-grid;place-items:center}.awf .step .ic svg{width:13px;height:13px}.awf .step .ic.f{background:#E9EEF8}.awf .step .pl{flex:1;font:500 12px/1.35 Inter,sans-serif;padding:6px 10px;border-radius:6px;border:1px solid #E4E4E7;background:#fff}.awf .step .pl.t{background:#F4F4F5;border-color:#F4F4F5}.awf .step .pl.f{background:#E9EEF8;border-color:#E9EEF8}.awf .codebox{border-left:1px solid rgba(0,0,0,.06);padding:12px 14px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);transition:opacity .5s ease}.awf .codebox h5{margin:0 0 8px;font:600 12px Inter,sans-serif}.awf .code{font:400 9.6px/1.72 \"Geist Mono\",ui-monospace,Menlo,monospace;color:#0A0A0B;white-space:pre}.awf .code .n{color:#B3B0BB;display:inline-block;width:22px}.awf .code .k{color:#9D4EDD}.awf .code .c{color:#2E8B3E}.awf .code .s{color:#C2410C}.awf .code .v{color:#2563EB}.awf .closed{opacity:0}.awf .mcur{position:absolute;left:0;top:0;width:20px;height:20px;opacity:0;pointer-events:none;z-index:6;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}.awf .mcur.click svg{animation:awfPress .3s ease}@media (max-width:900px){.awf .split{grid-template-columns:1fr}.awf .codebox,.awf .wchat{display:none}}@media (prefers-reduced-motion:reduce){.awf .rv,.awf .bubble,.awf .titlebar,.awf .stepsbox,.awf .codebox{transition:none}}";
+  var AWF_HTML = "<div class=\"titlebar\">‹ Escalate unacknowledged P1 incidents to Incident Managers<span class=\"sp\"></span><small class=\"rv\" data-p=\"9\">V1 draft saved</small><span class=\"pub rv\" data-p=\"9\">Publish</span></div><div class=\"split\"><div class=\"wchat\"><div style=\"display:flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif\"><span class=\"ailogo\"></span>Service Assist</div><div style=\"display:flex;gap:8px;align-items:flex-start\"><div class=\"bubble\" style=\"flex:1\"><span class=\"att\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"><path d=\"M4 1.5h5.5L13 5v9.5H4z\"/><path d=\"M9.5 1.5V5H13\"/></svg>p1-escalation-runbook.pdf</span><span data-type=\"Set up P1 escalation from this runbook.\"></span></div><span class=\"avatar\">AH</span></div><div class=\"rv\" data-p=\"1\" style=\"color:#8C8A94;font-size:11px\">Thought process ›</div><div class=\"rv\" data-p=\"2\">Here’s what I set up from your runbook:</div><div class=\"bc rv\" data-p=\"3\"><div class=\"bt\"><b>Escalate unacknowledged P1s</b><small>Workflow · 6 steps</small></div><span class=\"st warn\"><span class=\"b\">Building</span><span class=\"f\">Draft</span></span></div><div class=\"bc rv\" data-p=\"4\"><div class=\"bt\"><b>Incident Managers</b><small>Agent group · already exists</small></div><span class=\"st ok\"><span class=\"b\">Checking</span><span class=\"f\">Found</span></span></div><div class=\"rv\" data-p=\"5\" style=\"color:#52525B\">Nothing is live yet. Review the draft when you’re ready.</div><span class=\"pub rv\" data-p=\"8\" style=\"align-self:flex-start\">Review and publish</span></div><div class=\"stepsbox closed\"><div class=\"step rv\" data-step=\"1\"><span class=\"ic t\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/></svg></span><span class=\"pl t\">Incident created with Urgent priority</span></div><div class=\"step rv\" data-step=\"2\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/></svg></span><span class=\"pl\">Wait 15 minutes</span></div><div class=\"step rv\" data-step=\"3\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/></svg></span><span class=\"pl\">Look up the incident</span></div><div class=\"step rv\" data-step=\"4\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/></svg></span><span class=\"pl\">Still Urgent and unassigned?</span></div><div class=\"step rv\" data-step=\"5\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/></svg></span><span class=\"pl\">Reassign to Incident Managers</span></div><div class=\"step rv\" data-step=\"6\"><span class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/></svg></span><span class=\"pl\">Tell Incident Managers</span></div><div class=\"step rv\" data-step=\"7\"><span class=\"ic f\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7\"/></svg></span><span class=\"pl f\">Finished</span></div></div><div class=\"codebox closed\"><h5>‹/› Code</h5><div class=\"code\" data-code></div></div><span class=\"mcur\"><svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\"><path d=\"M3 2l12 6.5-5.2 1.6L7.6 16z\" fill=\"#18181B\" stroke=\"#fff\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg></span></div>";
+  var CODE1 = [
+   ['k','const '],['v','INCIDENT_MANAGERS'],['',' = 2716;'],'\n',['c','/*'],'\n',['c',' *@title: Escalate unacknowledged P1s'],'\n',['c',' */'],'\n',
+   ['k','export default async function '],['','main(input) {'],'\n',
+   ['c','  /* @title: Urgent incident created */'],'\n',['k','  const '],['','id = input.trigger_context.entity_id;'],'\n',
+   ['c','  /* @title: Wait 15 minutes */'],'\n',['k','  await '],['','aw.sleep('],['s','"15m"'],['',');'],'\n',
+   ['c','  /* @title: Look up the incident */'],'\n',['k','  const '],['','req = '],['k','await '],['v','MCP'],['','.Atomicwork.getRequest(id);'],'\n',
+   ['c','  /* @title: Still Urgent and unassigned? */'],'\n',['k','  if '],['','(req.data.priority !== '],['s','"URGENT"'],['',' ||'],'\n',['','      req.data.assignee) '],['k','return'],['',';'],'\n',
+   ['c','  /* @title: Reassign to Incident Managers */'],'\n',['k','  await '],['v','MCP'],['','.Atomicwork.updateIncident({ id,'],'\n',['','    assigneeGroup: INCIDENT_MANAGERS });'],'\n',
+   ['c','  /* @title: Tell Incident Managers */'],'\n',['k','  await '],['v','MCP'],['','.Atomicwork.notifyGroup({ id,'],'\n',['','    group: INCIDENT_MANAGERS });'],'\n',['','}']
+  ];
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function codeHTML(upto) {
+    var out = '<span class="n">1</span>', line = 1, count = 0;
+    for (var i = 0; i < CODE1.length; i++) {
+      var t = CODE1[i];
+      if (t === '\n') { line++; out += '\n<span class="n">' + line + '</span>'; continue; }
+      if (count++ >= upto) break;
+      out += t[0] ? '<span class="' + t[0] + '">' + esc(t[1]) + '</span>' : esc(t[1]);
     }
-    var steps = E('div', 'flex:1 1 220px;display:flex;flex-direction:column;gap:8px;padding:16px;min-width:0;background:#FAFAFA', list);
-    var code = codeBox(false, 11.5, 150);
-    var codeCol = E('div', 'flex:1 1 240px;padding:16px;min-width:0;border-left:1px solid ' + LINE, [E('div', 'font:600 11px ' + MONO + ';color:' + MUTED + ';margin-bottom:8px', '‹/› Code'), code]);
-    var title = E('div', 'display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid ' + LINE + ';font-size:12.5px;font-weight:500;color:' + INK,
-      '‹ Escalate unacknowledged P1 incidents to Incident Managers<span style="flex:1"></span><span style="font-size:11px;color:' + MUTED + '">V1 draft saved</span><span style="font-size:11px;color:#fff;background:' + INK + ';border-radius:6px;padding:4px 10px">Publish</span>');
-    var body = E('div', 'display:flex;flex-wrap:wrap', [chat, steps, codeCol]);
-    var root = E('div', 'display:flex;flex-direction:column;margin:16px;background:#fff;border:1px solid ' + LINE + ';border-radius:12px;overflow:hidden', [title, body]);
+    return out;
+  }
+  function buildWF(stage) {
+    if (!document.getElementById('awf-css')) { var st = document.createElement('style'); st.id = 'awf-css'; st.textContent = AWF_CSS; document.head.appendChild(st); }
+    var root = document.createElement('div'); root.className = 'awf'; root.innerHTML = AWF_HTML;
     stage.appendChild(root);
-    return { root: root, user: user.typed, chips: $$(root, 'span'), code: code, cards: [chat.children[4], chat.children[5]] };
+    return { root: root };
+  }
+  function wfP(c, n) { var l = $$(c.root, '[data-p="' + n + '"]'); for (var i = 0; i < l.length; i++) l[i].classList.add('on'); }
+  function wfDone(c, n) { $$(c.root, '[data-p="' + n + '"] .st')[0].classList.add('done'); }
+  function wfSteps(c, s) { var l = $$(c.root, '[data-step]'); for (var i = 0; i < l.length; i++) if (+l[i].getAttribute('data-step') <= s) l[i].classList.add('on'); var n = 0; for (var k = 0; k < CODE1.length; k++) if (CODE1[k] !== '\n') n++; $$(c.root, '[data-code]')[0].innerHTML = codeHTML(Math.round(n * s / 7)); }
+  function wfOpen(c) { var l = $$(c.root, '.closed'); for (var i = 0; i < l.length; i++) l[i].classList.remove('closed'); $$(c.root, '.bc')[0].classList.add('sel'); }
+  function wfCursor(c, instant) {
+    var cu = $$(c.root, '.mcur')[0], sp = $$(c.root, '.split')[0], card = $$(c.root, '.bc')[0];
+    var r = sp.getBoundingClientRect(), q = card.getBoundingClientRect(), sc = (r.width / sp.offsetWidth) || 1;
+    cu.style.transition = 'none'; cu.style.transform = 'translate(' + (sp.offsetWidth * 0.62) + 'px,' + (sp.offsetHeight * 0.72) + 'px)'; cu.style.opacity = 1; void cu.offsetWidth;
+    cu.style.transition = 'transform 1.1s cubic-bezier(.4,0,.2,1), opacity .3s';
+    cu.style.transform = 'translate(' + ((q.left - r.left) / sc + (q.width / sc) * 0.5) + 'px,' + ((q.top - r.top) / sc + (q.height / sc) * 0.55) + 'px)';
+    c.later(function () { cu.classList.add('click'); }, 1250);
+    c.later(function () { cu.style.opacity = 0; }, 1860);
   }
   var STEPS_WF_T = (function () {
-    var s = [
-      [0, function (c, i) { typeTo(c, c.user, 'Set up P1 escalation from this runbook.', i, 1, 22); }],
-      [900, function (c) { reveal(c.root, 1); }],
-      [1300, function (c) { reveal(c.root, 2); }],
-      [1700, function (c) { reveal(c.root, 3); }],
-      [2100, function (c) { reveal(c.root, 4); }],
-      [2700, function (c) { settle(c.cards[0]._chip); settle(c.cards[1]._chip); }],
-      [3000, function (c) { reveal(c.root, 5); }],
-      [3300, function (c) { reveal(c.root, 6); }],
-      [4300, function (c, i) { typeTo(c, c.code, CODE_WF, i, 3, 18); }]
-    ];
-    for (var k = 0; k < 7; k++) (function (n) { s.push([1200 + n * 450, function (c) { reveal(c.root, 11 + n); }]); })(k);
+    var s = [[300, function (c, i) { var m = $$(c.root, '[data-type]')[0], b = $$(c.root, '.bubble')[0]; m.textContent = m.getAttribute('data-type'); if (!i) { b.classList.add('hide'); void b.offsetWidth; b.classList.remove('hide'); } }]];
+    var at = [1250, 1900, 2550, 2950, 3350, 3750];
+    for (var k = 0; k < 6; k++) (function (n) { s.push([at[n - 1], function (c) { wfP(c, n); }]); })(k + 1);
+    s.push([3550, function (c) { wfDone(c, 3); }]); s.push([3950, function (c) { wfDone(c, 4); }]);
+    s.push([5050, function (c, i) { if (!i) wfCursor(c); }]);
+    s.push([6460, function (c) { wfOpen(c); }]);
+    for (var j = 1; j <= 7; j++) (function (n) { s.push([6910 + (n - 1) * 480, function (c) { wfSteps(c, n); }]); })(j);
+    s.push([10470, function (c) { wfP(c, 8); }]); s.push([10970, function (c) { wfP(c, 9); }]);
     return s;
   })();
 
@@ -230,33 +244,23 @@
   ];
 
   /* ---------- 3. Toolkit bento ---------- */
+  /* ---------- 1b. Bento lead: "You describe it. Service Assist builds it for you." (shares the .awf styles) ---------- */
+  var AWL_CSS = ".awf.awl{width:auto;margin:0;display:grid;grid-template-rows:44px 1fr;height:620px}.awl .bar{display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid rgba(0,0,0,.06);font-size:11px;font-weight:500;letter-spacing:.4px;text-transform:uppercase;color:#3F3F46}.awl .bar .sp{flex:1}.awl .bar .mk{width:16px;height:16px;flex:none;display:inline-block;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iNC44IDUgMTMuOCAxMyI+PHBhdGggZD0iTTE2Ljg1MTIgMTAuOTc5OEwxNi40MjMxIDEwLjU0MTJMMTMuMjM5MSA3LjI3ODk4QzEyLjgyMDkgNi44NTA3OCAxMi4yNjQ2IDYuNjE0NzUgMTEuNjczMyA2LjYxNDc1QzExLjA4MTkgNi42MTQ3NSAxMC41MjU3IDYuODUwNzggMTAuMTA3NSA3LjI3ODk4TDYuOTIzNTIgMTAuNTQwNkw2LjQ5NDgyIDEwLjk3OThDNS42MTY5NiAxMS44NzkgNS42MTY5NiAxMy4zNDIyIDYuNDk0ODIgMTQuMjQxNUw4LjA4NjgyIDE1Ljg3MjNDOC41MDUwMiAxNi4zMDA1IDkuMDYxMjMgMTYuNTM2NSA5LjY1MjU5IDE2LjUzNjVDMTAuMjQzOSAxNi41MzY1IDEwLjgwMDIgMTYuMzAwNSAxMS4yMTg0IDE1Ljg3MjNMMTEuNjcyOCAxNS40MDY1TDEyLjEyNzIgMTUuODcyM0MxMi41NDU0IDE2LjMwMDUgMTMuMTAxNiAxNi41MzY1IDEzLjY5MjkgMTYuNTM2NUMxNC4yODQzIDE2LjUzNjUgMTQuODQwNSAxNi4zMDA1IDE1LjI1ODcgMTUuODcyM0wxNi44NTA3IDE0LjI0MTVDMTcuNzI4NiAxMy4zNDIyIDE3LjcyODYgMTEuODc5IDE2Ljg1MDcgMTAuOTc5OEgxNi44NTEyWk0xMC44MzY0IDcuOTgzNDNDMTEuMDYxNSA3Ljc1MjYyIDExLjM1OSA3LjYyNTcyIDExLjY3MzMgNy42MjU3MkMxMS45ODc2IDcuNjI1NzIgMTIuMjg1MSA3Ljc1MjYyIDEyLjUxMDIgNy45ODM0M0wxNS4wMDU4IDEwLjU0MDFMMTQuMzM4OSAxMS4yMjMxQzE0LjE2NTIgMTEuNDAxMiAxMy45MzU5IDExLjQ5OTQgMTMuNjkzNSAxMS40OTk0QzEzLjQ1MSAxMS40OTk0IDEzLjIyMTcgMTEuNDAxMiAxMy4wNDgxIDExLjIyMzFDMTIuNjgxMyAxMC44NDcyIDEyLjE5MjggMTAuNjQwNCAxMS42NzMzIDEwLjY0MDRDMTEuMTUzOCAxMC42NDA0IDEwLjY2NTMgMTAuODQ3MiAxMC4yOTg1IDExLjIyMzFMOS42NTMxMSAxMS44ODQzTDguMzQxMzEgMTAuNTQwMUwxMC44MzY5IDcuOTgzOTVMMTAuODM2NCA3Ljk4MzQzWk0xMC40OSAxNS4xNjczQzEwLjI2NDkgMTUuMzk4MSA5Ljk2NzQyIDE1LjUyNSA5LjY1MzExIDE1LjUyNUM5LjMzODgxIDE1LjUyNSA5LjA0MTI5IDE1LjM5ODEgOC44MTYxOCAxNS4xNjczTDcuMjI0MTggMTMuNTM2NUM2LjcyNTcgMTMuMDI1OCA2LjcyNTcgMTIuMTk1IDcuMjI0MTggMTEuNjg0Mkw3LjYzMjQxIDExLjI2Nkw4Ljk0NDIyIDEyLjYxMDFMMTAuOTY1NCAxNC42ODExTDEwLjQ5MDYgMTUuMTY3OEwxMC40OSAxNS4xNjczWk0xNi4xMjI5IDEzLjUzNjVMMTQuNTMwOSAxNS4xNjczQzE0LjMwNTggMTUuMzk4MSAxNC4wMDgzIDE1LjUyNSAxMy42OTQgMTUuNTI1QzEzLjM3OTcgMTUuNTI1IDEzLjA4MjIgMTUuMzk4MSAxMi44NTcxIDE1LjE2NzNMMTIuMzgyMiAxNC42ODA2TDEwLjM2MiAxMi42MTAxTDExLjAyODQgMTEuOTI3NkMxMS4yMDIxIDExLjc0OTUgMTEuNDMxNCAxMS42NTE0IDExLjY3MzggMTEuNjUxNEMxMS45MTYyIDExLjY1MTQgMTIuMTQ1NSAxMS43NDk1IDEyLjMxOTIgMTEuOTI3NkMxMi42ODYgMTIuMzAzNiAxMy4xNzQ1IDEyLjUxMDQgMTMuNjk0IDEyLjUxMDRDMTQuMjEzNSAxMi41MTA0IDE0LjcwMiAxMi4zMDM2IDE1LjA2ODggMTEuOTI3NkwxNS43MTQyIDExLjI2NjVMMTYuMTIxOSAxMS42ODQyQzE2LjYyMDQgMTIuMTk1IDE2LjYyMDQgMTMuMDI1OCAxNi4xMjE5IDEzLjUzNjVIMTYuMTIyOVoiIGZpbGw9IiMxODE4MUIiLz48L3N2Zz4=) center/contain no-repeat}.awl .body{display:grid;grid-template-columns:340px 1fr;min-height:0}.awl .chat{padding:16px;display:flex;flex-direction:column;gap:10px;border-right:1px solid rgba(0,0,0,.06);font-size:12.5px;line-height:1.45}.awl .chat .bubble{max-width:none}.awl .bc .st.add .f{background:#E9EEF8;color:#325EE0}.awl .wlist{background:#FAFAFA;padding:18px 20px;display:flex;flex-direction:column;gap:10px;overflow:hidden}.awl .wl-h{display:flex;align-items:center;justify-content:space-between;font:600 13px Inter,sans-serif}.awl .wl-new{font:500 11px Inter,sans-serif;border:1px solid #E4E4E7;border-radius:6px;padding:3px 8px;background:#fff}.awl .wl-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E8E4F0;border-radius:8px;padding:10px 12px;box-shadow:0 2px 8px rgba(60,40,120,.06)}.awl .wl-item>div{flex:1;display:flex;flex-direction:column;gap:1px}.awl .wl-item b{font:600 12.5px Inter,sans-serif}.awl .wl-item small{font:400 10.5px Inter,sans-serif;color:#8C8A94}.awl .wl-ic{width:24px;height:24px;border-radius:7px;background:#F4F4F5;color:#292929;display:inline-grid;place-items:center;flex:none}.awl .wl-ic svg{width:13px;height:13px}.awl .chip{display:inline-flex;align-items:center;font:500 10.5px/16px Inter,sans-serif;padding:3px 8px;border-radius:6px;background:#FDEFD8;color:#92400E;white-space:nowrap}.awl .wl-g{display:flex;align-items:center;gap:10px;padding:13px 6px;border-top:1px solid rgba(0,0,0,.05)}.awl .wl-g i{display:block;width:34%;height:7px;border-radius:4px;background:#ECECEF}.awl .wl-g u{margin-left:auto;width:48px;height:12px;border-radius:6px;background:#F0F0F2}@media (max-width:1100px){.awl .body{grid-template-columns:1fr}.awl .chat{display:none}}";
+  var AWL_HTML = "<div class=\"bar\"><span class=\"mk\"></span>Service Assist<span class=\"sp\"></span>Workflows | Admin</div><div class=\"body\"><div class=\"chat\"><div style=\"display:flex;align-items:center;gap:8px;font:600 14px Inter,sans-serif\"><span class=\"ailogo\"></span>Service Assist</div><div style=\"display:flex;gap:8px;align-items:flex-start\"><div class=\"bubble\" style=\"flex:1\"><span class=\"att\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"><path d=\"M4 1.5h5.5L13 5v9.5H4z\"/><path d=\"M9.5 1.5V5H13\"/></svg>vendor-contract-runbook.pdf</span><span data-type=\"Set up vendor contract renewals from this runbook\"></span></div><span class=\"avatar\">AH</span></div><div class=\"rv\" data-step=\"1\" style=\"color:#8C8A94;font-size:11px\">Thought process ›</div><div class=\"rv\" data-step=\"2\" style=\"font-size:12.5px\">Here’s what I set up from your runbook:</div><div class=\"bc rv\" data-step=\"3\"><div class=\"bt\"><b>Vendor contracts</b><small>Custom object · vendor, renewal date</small></div><span class=\"st ok\"><span class=\"b\">Building</span><span class=\"f\">Created</span></span></div><div class=\"bc rv\" data-step=\"4\"><div class=\"bt\"><b>New vendor contract</b><small>Catalog item · request form</small></div><span class=\"st add\"><span class=\"b\">Building</span><span class=\"f\">Added</span></span></div><div class=\"bc rv\" data-step=\"5\"><div class=\"bt\"><b>Contract approval</b><small>Approval policy · $50K+ needs Finance</small></div><span class=\"st ok\"><span class=\"b\">Building</span><span class=\"f\">Created</span></span></div><div class=\"bc rv\" data-step=\"6\"><div class=\"bt\"><b>Vendor contract renewal</b><small>Workflow · 60-day Procurement alert</small></div><span class=\"st warn\"><span class=\"b\">Building</span><span class=\"f\">Draft</span></span></div><div class=\"rv\" data-step=\"7\" style=\"color:#52525B;font-size:12.5px\">Nothing is live yet. Review the draft when you’re ready.</div><span class=\"pub rv\" data-step=\"8\" style=\"align-self:flex-start\">Review and publish</span></div><div class=\"wlist\"><div class=\"wl-h\"><b>Workflows</b><span class=\"wl-new\">+ New</span></div><div class=\"wl-item rv\" data-step=\"6\"><span class=\"wl-ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg></span><div><b>Vendor contract renewal</b><small>Created by Service Assist</small></div><span class=\"chip\">Draft</span></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div><div class=\"wl-g\"><i></i><u></u></div></div></div>";
   function buildLead(stage) {
-    var user = userMsg('vendor-contract-runbook.pdf');
-    var chat = E('div', 'flex:1 1 260px;display:flex;flex-direction:column;gap:9px;padding:14px;min-width:0',
-      [assistHead(), user.node,
-        S(1, E('div', 'font-size:11px;color:' + MUTED, 'Thought process ›')),
-        S(2, E('div', 'font-size:12.5px;color:' + INK, 'Here’s what I set up from your runbook:')),
-        bc('Vendor contracts', 'Custom object · vendor, renewal date', 'Building', 'Created', 'ok', 3),
-        bc('New vendor contract', 'Catalog item · request form', 'Building', 'Added', 'add', 4),
-        bc('Contract approval', 'Approval policy · $50K+ needs Finance', 'Building', 'Created', 'ok', 5),
-        bc('Vendor contract renewal', 'Workflow · 60-day Procurement alert', 'Building', 'Draft', 'warn', 6),
-        note('Nothing is live yet. Review the draft when you’re ready.', 7), pubBtn('Review and publish', 8)]);
-    var rows = [E('div', 'display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:' + INK, '<b>Workflows</b><span style="color:' + MUTED + '">+ New</span>'),
-      S(6, E('div', 'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ' + LINE + ';border-radius:8px;font-size:12px;color:' + INK,
-        '<span>⚙</span><div style="flex:1"><b>Vendor contract renewal</b><div style="font-size:10.5px;color:' + MUTED + '">Created by Service Assist</div></div><span style="font-size:10.5px;background:#FDF1DC;color:#B25E09;border-radius:99px;padding:2px 7px">Draft</span>'))];
-    for (var i = 0; i < 6; i++) rows.push(E('div', 'height:30px;border-radius:8px;background:#F4F4F5'));
-    var list = E('div', 'flex:0 1 220px;display:flex;flex-direction:column;gap:8px;padding:14px;border-left:1px solid ' + LINE + ';background:#FAFAFA;min-width:0', rows);
-    var w = win('Service Assist', 'Workflows | Admin', E('div', 'display:flex;flex-wrap:wrap', [chat, list]), 'margin:16px');
-    stage.appendChild(w);
-    return { root: w, user: user.typed, cards: [chat.children[4], chat.children[5], chat.children[6], chat.children[7]] };
+    if (!document.getElementById('awf-css')) { var st = document.createElement('style'); st.id = 'awf-css'; st.textContent = AWF_CSS; document.head.appendChild(st); }
+    if (!document.getElementById('awl-css')) { var sl = document.createElement('style'); sl.id = 'awl-css'; sl.textContent = AWL_CSS; document.head.appendChild(sl); }
+    var root = document.createElement('div'); root.className = 'awf awl'; root.innerHTML = AWL_HTML;
+    stage.appendChild(root);
+    return { root: root };
   }
-  var STEPS_LEAD = [
-    [0, function (c, i) { typeTo(c, c.user, 'Set up vendor contract renewals from this runbook', i, 1, 22); }],
-    [1000, function (c) { reveal(c.root, 1); }], [1400, function (c) { reveal(c.root, 2); }],
-    [1900, function (c) { reveal(c.root, 3); }], [2300, function (c) { reveal(c.root, 4); }], [2700, function (c) { reveal(c.root, 5); }], [3100, function (c) { reveal(c.root, 6); }],
-    [3900, function (c) { for (var i = 0; i < c.cards.length; i++) settle(c.cards[i]._chip); }],
-    [4300, function (c) { reveal(c.root, 7); }], [4700, function (c) { reveal(c.root, 8); }]
-  ];
+  function leadStep(c, n) { var l = $$(c.root, '[data-step]'); for (var i = 0; i < l.length; i++) if (+l[i].getAttribute('data-step') <= n) l[i].classList.add('on'); }
+  function leadDone(c, n) { $$(c.root, '.bc[data-step="' + n + '"] .st')[0].classList.add('done'); }
+  var STEPS_LEAD = (function () {
+    var s = [[300, function (c, i) { var m = $$(c.root, '[data-type]')[0], b = $$(c.root, '.bubble')[0]; m.textContent = m.getAttribute('data-type'); if (!i) { b.classList.add('hide'); void b.offsetWidth; b.classList.remove('hide'); } }]];
+    for (var k = 1; k <= 8; k++) (function (n) { s.push([1200 + (n - 1) * 600, function (c) { leadStep(c, n); }]); if (n >= 3 && n <= 6) s.push([2200 + (n - 1) * 600, function (c) { leadDone(c, n); }]); })(k);
+    return s;
+  })();
 
   function buildSkills(stage) {
     var ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -767,6 +771,43 @@
     watch(f, function () { want = true; go(); }, function () {}, 0.6);
   }
 
+
+  /* ---------- 12. AI Coworkers accordion: one open at a time, auto-advances by reading time ---------- */
+  function initAcc(acc) {
+    var items = [], dur = [], cur = 0, start = 0, elapsed = 0, paused = false, inView = false, ACC = ['is-acc-open-h', 'is-acc-open-i', 'is-acc-open-b', 'is-acc-open-p', 'is-acc-open-rule'];
+    for (var i = 0; i < acc.children.length; i++) {
+      var it = acc.children[i], h = it.children[0], b = it.children[1], r = it.children[2], p = b.firstChild.firstChild;
+      var o = { h: h, i: h.children[1], b: b, p: p, r: r, f: r.firstChild };
+      h.setAttribute('type', 'button');
+      items.push(o);
+      dur.push(Math.round(Math.min(6500, Math.max(4000, p.textContent.trim().split(/\s+/).length / 4 * 1000 + 1500))));
+      (function (n) { h.addEventListener('click', function () { open(n); }); })(i);
+    }
+    function open(n) {
+      for (var k = 0; k < items.length; k++) {
+        var on = k === n, o = items[k], els = [o.h, o.i, o.b, o.p, o.r];
+        for (var j = 0; j < els.length; j++) els[j].classList[on ? 'add' : 'remove'](ACC[j]);
+        o.h.setAttribute('aria-expanded', on ? 'true' : 'false');
+        o.f.style.width = '0%';
+      }
+      cur = n; elapsed = 0; start = performance.now();
+    }
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (reduce || paused || !inView) { start = now - elapsed; return; }
+      elapsed = now - start;
+      var k = Math.min(1, elapsed / dur[cur]);
+      items[cur].f.style.width = (k * 100) + '%';
+      if (k >= 1) open((cur + 1) % items.length);
+    }
+    acc.addEventListener('mouseenter', function () { paused = true; });
+    acc.addEventListener('mouseleave', function () { paused = false; });
+    acc.addEventListener('focusin', function () { paused = true; });
+    acc.addEventListener('focusout', function () { paused = false; });
+    watch(acc, function () { inView = true; }, function () { inView = false; });
+    open(0); requestAnimationFrame(frame);
+  }
+
   /* ---------- boot ---------- */
   function mount(sel, builder, steps, hold) {
     var el = document.querySelector(sel);
@@ -792,6 +833,7 @@
     mount('[data-mock="minicode"]', buildMini, STEPS_MINI, 4500);
     mount('[data-mock="dark"]', buildDark, STEPS_DARK, 4500);
     var pk = document.querySelector('[data-anim="pk"]'); if (pk) initFilm(pk);
+    var acc = document.querySelector('[data-acc]'); if (acc) initAcc(acc);
     var hero = document.querySelector('[data-anim="hero"]'); if (hero) { hero.style.background = 'linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.8)),url(' + IMG.floral + ') center/cover no-repeat'; initHero(hero); }
     initActBar();
     var cn = document.querySelector('[data-anim="cn"]'); if (cn) initCN(cn);
