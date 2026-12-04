@@ -286,16 +286,20 @@
     }
     return out;
   }
+  var FILE_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 13-2 2 2 2M14 17l2-2-2-2"/></svg>';
   function buildMini(stage) {
+    var logoUrl = AWC_CSS.match(/\.routine \.bar \.mk\{[^}]*?url\((data:image[^)]+)\)/)[1];
     var names = ['Auto-close resolved tickets', 'Check app seats', 'Pull app info via API', 'Revoke app access', 'Rotate API keys'], rows = [];
     for (var i = 0; i < names.length; i++) {
       rows.push(E('div', 'display:flex;align-items:center;gap:10px;padding:10px 12px;position:relative;border-bottom:1px solid rgba(0,0,0,.05);background:' + (i === 0 ? '#F7F4FD' : '#fff'),
         (i === 0 ? '<span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#7C3AED"></span>' : '') +
-        '<span style="flex:none;font:600 9.5px ' + MONO + ';background:#E9EEF8;color:#325EE0;border-radius:4px;padding:3px 5px">TS</span><b style="font:500 12px Inter,sans-serif;color:' + INK + '">' + names[i] + '</b>'));
+        '<span style="flex:none;width:24px;height:24px;border-radius:7px;background:#E9EEF8;color:#325EE0;display:inline-flex;align-items:center;justify-content:center">' + FILE_SVG + '</span><b style="font:500 12px Inter,sans-serif;color:' + INK + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">' + names[i] + '</b>'));
     }
     var code = E('pre', 'margin:0;white-space:pre;overflow:hidden;font:400 9.5px/1.75 ' + MONO + ';color:#0A0A0B;min-height:130px');
     var right = E('div', 'padding:10px 12px;min-width:0;border-left:1px solid rgba(0,0,0,.06)', [E('div', 'font:600 11px Inter,sans-serif;margin-bottom:6px;color:' + INK, 'auto-close-resolved-tickets.ts'), code]);
-    var w = win('Atomicwork', 'Code library', E('div', 'display:grid;grid-template-columns:1.15fr 1fr', [E('div', 'background:#fff', rows), right]), 'margin:16px');
+    var bar = E('div', 'display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-bottom:1px solid rgba(0,0,0,.06);font:500 11px Inter,sans-serif;letter-spacing:.4px;text-transform:uppercase;color:#3F3F46;flex:none',
+      '<span style="width:16px;height:16px;flex:none;display:inline-block;background:url(' + logoUrl + ') center/contain no-repeat"></span>Atomicwork<span style="flex:1"></span>Code library');
+    var w = E('div', 'background:#fff;border:.7px solid #E3DFE7;border-radius:12px;box-shadow:0 3.7px 11px rgba(31,21,40,.05),0 -1px 24px rgba(0,0,0,.08);overflow:hidden;display:flex;flex-direction:column;margin:16px', [bar, E('div', 'display:grid;grid-template-columns:46% 54%', [E('div', 'background:#fff;min-width:0', rows), right])]);
     stage.appendChild(w);
     return { root: w, code: code };
   }
