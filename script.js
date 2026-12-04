@@ -273,20 +273,37 @@
   }
   var STEPS_SKILLS = [[700, function (c) { c.tgs[0]._set(true); }], [1500, function (c) { c.tgs[1]._set(true); }], [2300, function (c) { c.tgs[2]._set(true); }]];
 
-  var CODE_MINI = 'export async function run(ctx) {\n  const list = await ctx.tickets.find({ status: "Resolved" });\n  for (const t of list) {\n    if (daysSince(t.resolvedAt) >= 3) {\n      await ctx.tickets.close(t.id);\n    }\n  }\n}';
+  var CODE2 = [['c', '/*'], '\n', ['c', ' *@title: Auto-close resolved tickets'], '\n', ['c', ' */'], '\n', ['k', 'export default async '], ['', 'function main(input) {'], '\n', ['', '  const requestId = input.trigger_context.id;'], '\n', ['c', '  /* @title: Close the resolved request */'], '\n', ['k', '  await '], ['v', 'MCP'], ['', '.Atomicwork.update\u2026'], '\n', ['', '}']];
+  var C2COL = { k: '#9D4EDD', c: '#2E8B3E', s: '#C2410C', v: '#2563EB' };
+  function code2HTML(upto) {
+    var num = function (n) { return '<span style="display:inline-block;width:22px;color:#B3B0BB">' + n + '</span>'; };
+    var out = num(1), line = 1, count = 0;
+    for (var i = 0; i < CODE2.length; i++) {
+      var t = CODE2[i];
+      if (t === '\n') { line++; out += '\n' + num(line); continue; }
+      if (count++ >= upto) break;
+      out += t[0] ? '<span style="color:' + C2COL[t[0]] + '">' + esc(t[1]) + '</span>' : esc(t[1]);
+    }
+    return out;
+  }
   function buildMini(stage) {
     var names = ['Auto-close resolved tickets', 'Check app seats', 'Pull app info via API', 'Revoke app access', 'Rotate API keys'], rows = [];
     for (var i = 0; i < names.length; i++) {
-      rows.push(E('div', 'display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;color:' + INK + ';background:' + (i === 0 ? '#F4F4F5' : 'transparent'),
-        '<span style="font:600 9px ' + MONO + ';background:#DCE8FD;color:#2F5BD0;border-radius:4px;padding:2px 4px">TS</span><b style="font-weight:500">' + names[i] + '</b>'));
+      rows.push(E('div', 'display:flex;align-items:center;gap:10px;padding:10px 12px;position:relative;border-bottom:1px solid rgba(0,0,0,.05);background:' + (i === 0 ? '#F7F4FD' : '#fff'),
+        (i === 0 ? '<span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#7C3AED"></span>' : '') +
+        '<span style="flex:none;font:600 9.5px ' + MONO + ';background:#E9EEF8;color:#325EE0;border-radius:4px;padding:3px 5px">TS</span><b style="font:500 12px Inter,sans-serif;color:' + INK + '">' + names[i] + '</b>'));
     }
-    var code = codeBox(false, 10, 130);
-    var right = E('div', 'padding:10px 12px;min-width:0', [E('div', 'font:600 11px ' + MONO + ';margin-bottom:6px;color:' + INK, 'auto-close-resolved-tickets.ts'), code]);
-    var w = win('Atomicwork', 'Code library', E('div', 'display:grid;grid-template-columns:1fr 1.2fr', [E('div', 'border-right:1px solid ' + LINE, rows), right]), 'margin:16px');
+    var code = E('pre', 'margin:0;white-space:pre;overflow:hidden;font:400 9.5px/1.75 ' + MONO + ';color:#0A0A0B;min-height:130px');
+    var right = E('div', 'padding:10px 12px;min-width:0;border-left:1px solid rgba(0,0,0,.06)', [E('div', 'font:600 11px Inter,sans-serif;margin-bottom:6px;color:' + INK, 'auto-close-resolved-tickets.ts'), code]);
+    var w = win('Atomicwork', 'Code library', E('div', 'display:grid;grid-template-columns:1.15fr 1fr', [E('div', 'background:#fff', rows), right]), 'margin:16px');
     stage.appendChild(w);
     return { root: w, code: code };
   }
-  var STEPS_MINI = [[600, function (c, i) { typeTo(c, c.code, CODE_MINI, i, 3, 16); }]];
+  var STEPS_MINI = (function () {
+    var s = [], n = 0; for (var i = 0; i < CODE2.length; i++) if (CODE2[i] !== '\n') n++;
+    for (var k = 1; k <= 3; k++) (function (j) { s.push([650 * j, function (c) { c.code.innerHTML = code2HTML(Math.round(n * j / 3)); }]); })(k);
+    return s;
+  })();
 
   var CODE_DARK = '// Pull seats, then reclaim anything unused for 30 days\nconst seats = await http.get("https://api.vendor.com/seats");\nconst idle = seats.filter(function (s) { return daysSince(s.lastActive) > 30; });\nfor (const s of idle) {\n  await http.delete("/seats/" + s.id);\n}\nreturn { reclaimed: idle.length };';
   function buildDark(stage) {
